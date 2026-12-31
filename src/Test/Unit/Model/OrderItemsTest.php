@@ -12,6 +12,7 @@ namespace Infrangible\WebapiOrderItemAttributes\Test\Unit\Model;
 
 use FeWeDev\Base\Variables;
 use Infrangible\Core\Helper\Stores;
+use Infrangible\WebapiOrderItemAttributes\Api\Data\ProductAttributeInterface;
 use Infrangible\WebapiOrderItemAttributes\Api\Data\ProductAttributeInterfaceFactory;
 use Infrangible\WebapiOrderItemAttributes\Model\Data\ProductAttribute;
 use Infrangible\WebapiOrderItemAttributes\Model\OrderItems;
@@ -22,6 +23,7 @@ use Magento\Eav\Model\Config;
 use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
 use Magento\Eav\Model\Entity\Attribute\Frontend\AbstractFrontend;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Phrase;
 use Magento\Sales\Api\Data\OrderItemExtension;
 use Magento\Sales\Api\Data\OrderItemExtensionFactory;
 use Magento\Sales\Api\Data\OrderItemInterface;
@@ -42,12 +44,12 @@ class OrderItemsTest extends TestCase
     {
         $extensionAttributes = new OrderItemExtension();
 
-        $this->createOrderItems('color,ean,empty', 1)->addProductAttributes(
+        $this->createOrderItems('color,sale,ean,empty', 1)->addProductAttributes(
             [$this->createOrderItem(7, $extensionAttributes)]
         );
 
         $productAttributes = array_map(
-            static fn (ProductAttribute $attribute): array => [
+            static fn (ProductAttributeInterface $attribute): array => [
                 $attribute->getCode(),
                 $attribute->getValue(),
                 $attribute->getText()
@@ -55,7 +57,10 @@ class OrderItemsTest extends TestCase
             $extensionAttributes->getProductAttributes() ?? []
         );
 
-        $this->assertSame([['color', '12', 'Red'], ['ean', '400', '400']], $productAttributes);
+        $this->assertSame(
+            [['color', '12', 'Red'], ['sale', '1', 'Yes'], ['ean', '400', '400']],
+            $productAttributes
+        );
     }
 
     /**
@@ -121,13 +126,19 @@ class OrderItemsTest extends TestCase
 
         $eavConfig = $this->createStub(Config::class);
         $eavConfig->method('getAttribute')->willReturnCallback(
-            fn (string $entityType, string $code): AbstractAttribute => $this->createAttribute($code === 'color')
+            fn (string $entityType, string $code): AbstractAttribute => $this->createAttribute(
+                match ($code) {
+                    'color' => 'Red',
+                    'sale' => new Phrase('Yes'),
+                    default => null
+                }
+            )
         );
 
         $product = $this->createStub(Product::class);
         $product->method('getId')->willReturn('7');
         $product->method('getData')->willReturnMap(
-            [['color', null, '12'], ['ean', null, '400'], ['empty', null, null]]
+            [['color', null, '12'], ['sale', null, '1'], ['ean', null, '400'], ['empty', null, null]]
         );
 
         $collection = $this->createStub(Collection::class);
@@ -154,18 +165,18 @@ class OrderItemsTest extends TestCase
     /**
      * Creates an attribute.
      *
-     * @param bool $usesSource
+     * @param Phrase|string|null $text text of the option, or null for attributes without options
      *
      * @return AbstractAttribute
      */
-    private function createAttribute(bool $usesSource): AbstractAttribute
+    private function createAttribute(Phrase|string|null $text): AbstractAttribute
     {
         $frontend = $this->createStub(AbstractFrontend::class);
-        $frontend->method('getValue')->willReturn('Red');
+        $frontend->method('getValue')->willReturn($text);
 
         $attribute = $this->createStub(AbstractAttribute::class);
         $attribute->method('getId')->willReturn('5');
-        $attribute->method('usesSource')->willReturn($usesSource);
+        $attribute->method('usesSource')->willReturn($text !== null);
         $attribute->method('getFrontend')->willReturn($frontend);
 
         return $attribute;

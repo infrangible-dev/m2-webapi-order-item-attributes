@@ -19,6 +19,7 @@ use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Eav\Model\Config;
 use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Phrase;
 use Magento\Sales\Api\Data\OrderItemExtensionFactory;
 use Magento\Sales\Api\Data\OrderItemInterface;
 
@@ -155,7 +156,6 @@ class OrderItems
      * @phpstan-param array<string, AbstractAttribute> $attributes
      *
      * @return ProductAttributeInterface[]
-     * @throws LocalizedException
      */
     private function getProductAttributes(Product $product, array $attributes): array
     {
@@ -170,13 +170,14 @@ class OrderItems
                 continue;
             }
 
-            $text = $attribute->usesSource() ?
-                $this->variables->stringValueOrDefault($attribute->getFrontend()->getValue($product)) : $value;
+            $text = $attribute->usesSource() ? $attribute->getFrontend()->getValue($product) : $value;
 
             $productAttributes[] = $this->productAttributeFactory->create()
                 ->setCode($attributeCode)
                 ->setValue($value)
-                ->setText($text);
+                ->setText(
+                    $text instanceof Phrase ? $text->render() : $this->variables->stringValueOrDefault($text)
+                );
         }
 
         return $productAttributes;
