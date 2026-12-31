@@ -42,7 +42,7 @@ class OrderItemsTest extends TestCase
      */
     public function testAddProductAttributes(): void
     {
-        $extensionAttributes = new OrderItemExtension();
+        $extensionAttributes = new ExtensionWithProductAttributes();
 
         $this->createOrderItems('color,sale,ean,empty', 1)->addProductAttributes(
             [$this->createOrderItem(7, $extensionAttributes)]
@@ -71,7 +71,7 @@ class OrderItemsTest extends TestCase
      */
     public function testDeletedProduct(): void
     {
-        $extensionAttributes = new OrderItemExtension();
+        $extensionAttributes = new ExtensionWithProductAttributes();
 
         $this->createOrderItems('color', 1)->addProductAttributes([$this->createOrderItem(8, $extensionAttributes)]);
 
@@ -86,7 +86,7 @@ class OrderItemsTest extends TestCase
      */
     public function testNoAttributes(): void
     {
-        $extensionAttributes = new OrderItemExtension();
+        $extensionAttributes = new ExtensionWithProductAttributes();
 
         $this->createOrderItems('', 0)->addProductAttributes([$this->createOrderItem(7, $extensionAttributes)]);
 
